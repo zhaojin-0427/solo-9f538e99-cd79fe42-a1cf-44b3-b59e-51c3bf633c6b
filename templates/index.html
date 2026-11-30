@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文化馆值班插播试播台</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>文化馆值班插播试播台</h1>
+    <div class="audio-state">
+      音频状态：<span id="audio-state">未启动</span>
+      <span class="clock">试播时钟 <span id="clock">0.0s</span></span>
+    </div>
+  </header>
+
+  <section class="start-panel">
+    <button id="start-btn" class="primary">启动试播（循环节目 + 左右声道）</button>
+    <button id="test-btn" class="ghost">声道测试音</button>
+    <p class="hint">浏览器要求用户手势后才能出声，请先点“启动试播”。启动后切到别的标签页，已排定提示仍会按时响起。</p>
+  </section>
+
+  <section class="zones">
+    <article class="zone-card" id="zone-hall">
+      <h2>大厅 <small>左声道 L</small></h2>
+      <p class="zone-status" id="hall-status">未启动</p>
+      <p class="zone-detail" id="hall-detail">—</p>
+      <div class="progress"><span id="hall-progress" class="progress-bar" style="width:0%"></span></div>
+    </article>
+    <article class="zone-card" id="zone-corridor">
+      <h2>走廊 <small>右声道 R</small></h2>
+      <p class="zone-status" id="corridor-status">未启动</p>
+      <p class="zone-detail" id="corridor-detail">—</p>
+      <div class="progress"><span id="corridor-progress" class="progress-bar" style="width:0%"></span></div>
+    </article>
+  </section>
+
+  <section class="pending-panel">
+    <div id="pending-joint">当前没有待播合播</div>
+    <button id="cancel-joint-btn" class="danger" disabled>撤销待播合播</button>
+  </section>
+
+  <section class="controls">
+    <fieldset>
+      <legend>单区插播（仅目标区，在播即拒；合播前须赶在开场前播完）</legend>
+      <label>分区
+        <select id="solo-zone">
+          <option value="hall">大厅（左）</option>
+          <option value="corridor">走廊（右）</option>
+        </select>
+      </label>
+      <label>提示音
+        <select id="solo-type">
+          <option value="short">短提示音（1.2s）</option>
+          <option value="long">长提示音（3.5s）</option>
+        </select>
+      </label>
+      <button id="solo-btn">接单区提示</button>
+    </fieldset>
+
+    <fieldset>
+      <legend>双区合播（最多排一条；两区腾空即同时从头播）</legend>
+      <label>提示音
+        <select id="joint-type">
+          <option value="short">短提示音（1.2s）</option>
+          <option value="long">长提示音（3.5s）</option>
+        </select>
+      </label>
+      <button id="joint-btn" class="primary">申请合播</button>
+    </fieldset>
+  </section>
+
+  <section class="log-panel">
+    <h3>操作与排程日志</h3>
+    <div id="event-log" class="event-log"></div>
+  </section>
+
+  <script src="{{ url_for('static', filename='scheduler.js') }}"></script>
+  <script src="{{ url_for('static', filename='audio-engine.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

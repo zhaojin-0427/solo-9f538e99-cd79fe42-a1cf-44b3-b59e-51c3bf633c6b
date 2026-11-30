@@ -1,0 +1,9 @@
+{
+  "name": "culture-center-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "文化馆值班插播试播台（Flask + Web Audio）",
+  "scripts": {
+    "test": "node tests/scheduler.test.js && node tests/audio-engine.test.js && node tests/integration.test.js"
+  }
+}
