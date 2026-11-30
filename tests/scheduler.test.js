@@ -194,6 +194,51 @@ test("边界：提示结束时刻恰好等于合播开场，可接单且准时�
   assert.equal(snap.zones.corridor.prompt.id, j.id);
 });
 
+test("两区各有一条单区在播时仍可预排一条合播，腾空瞬间从头同播", (sch, advance) => {
+  sch.requestSolo("hall", "long"); // 100 -> 103.5
+  sch.requestSolo("corridor", "short"); // 100 -> 101.2
+  const j = sch.requestJoint("short");
+  assert.equal(j.ok, true);
+  assert.equal(j.state, "scheduled");
+  // 开场取两区最晚腾空时刻（大厅 103.5）
+  assert.ok(Math.abs(j.startAt - 103.5) < 1e-9);
+
+  advance(1.2); // 走廊先腾空，合播不提前
+  assert.equal(sch.snapshot().zones.corridor.busy, false);
+  assert.equal(sch.snapshot().pendingJoint.id, j.id);
+
+  advance(2.3); // 大厅腾空 -> 双区同时从头播
+  const snap = sch.snapshot();
+  assert.equal(snap.pendingJoint, null);
+  assert.equal(snap.zones.hall.prompt.id, j.id);
+  assert.equal(snap.zones.corridor.prompt.id, j.id);
+  assert.ok(Math.abs(snap.zones.hall.prompt.startAt - 103.5) < 1e-9);
+  assert.ok(Math.abs(snap.zones.corridor.prompt.startAt - 103.5) < 1e-9);
+});
+
+test("两区先后接同一种单区提示且播出重叠：各自开场时刻不变、只占目标区", (sch, advance) => {
+  const hall = sch.requestSolo("hall", "long"); // 100 -> 103.5
+  assert.equal(hall.ok, true);
+  advance(1.0);
+  const corr = sch.requestSolo("corridor", "long"); // 101 -> 104.5，与大厅重叠
+  assert.equal(corr.ok, true);
+  assert.ok(Math.abs(corr.startAt - 101) < 1e-9);
+
+  const snap = sch.snapshot();
+  assert.equal(snap.zones.hall.prompt.id, hall.id);
+  assert.equal(snap.zones.corridor.prompt.id, corr.id);
+  // 大厅提示未被走廊插单挪动
+  assert.ok(Math.abs(snap.zones.hall.prompt.startAt - 100) < 1e-9);
+  assert.ok(Math.abs(snap.zones.hall.prompt.endAt - 103.5) < 1e-9);
+  assert.ok(Math.abs(snap.zones.corridor.prompt.endAt - 104.5) < 1e-9);
+
+  advance(2.5); // 至 103.5：大厅先结束，走廊继续
+  assert.equal(sch.snapshot().zones.hall.busy, false);
+  assert.equal(sch.snapshot().zones.corridor.prompt.id, corr.id);
+  advance(1.0); // 至 104.5：走廊结束
+  assert.equal(sch.snapshot().zones.corridor.busy, false);
+});
+
 test("非法入参抛错", () => {
   const sch = new Scheduler(() => 0);
   assert.throws(() => sch.requestSolo("roof", "short"));

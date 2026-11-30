@@ -167,6 +167,56 @@ test("闪避区间随接单/结束/撤销动态重建，提示音总线始终不
   assert.equal(corrDucks.length, 0);
 });
 
+test("两区在播时预排合播并在开场前撤销：只移除合播声音与闪避，单区提示照常播完", (h) => {
+  const { scheduler, engine, advance } = h;
+
+  // 大厅长提示（至 1003.5）、走廊短提示（至 1001.2）同时在播
+  const hall = scheduler.requestSolo("hall", "long");
+  const corr = scheduler.requestSolo("corridor", "short");
+  assert.equal(hall.ok, true);
+  assert.equal(corr.ok, true);
+
+  // 两区都忙，合播仍可预排，开场 = 大厅腾空 1003.5
+  const joint = scheduler.requestJoint("short");
+  assert.equal(joint.state, "scheduled");
+  assert.ok(Math.abs(joint.startAt - 1003.5) < 1e-9);
+  assert.ok(engine.promptNodes.has(joint.id));
+  // 提示音源只有两个常驻振荡器，与排了多少条无关
+  assert.equal(engine.promptVoiceCount(), 2);
+  // 合播 cue 已在两区队列，开场时刻一致
+  assert.equal(engine.voiceCues.hall.some((c) => c.id === joint.id), true);
+  assert.equal(engine.voiceCues.corridor.some((c) => c.id === joint.id), true);
+  // 两区节目总线都已挂合播区间的闪避
+  assert.ok(engine.programBuses.hall.gain.events.some((e) => e.v === 0.06));
+  assert.ok(engine.programBuses.corridor.gain.events.some((e) => e.v === 0.06));
+
+  // 开场前撤销合播
+  const cancel = scheduler.cancelJoint(joint.id);
+  assert.equal(cancel.ok, true);
+  assert.equal(engine.promptNodes.has(joint.id), false);
+  assert.equal(engine.voiceCues.hall.some((c) => c.id === joint.id), false);
+  assert.equal(engine.voiceCues.corridor.some((c) => c.id === joint.id), false);
+
+  // 单区提示的 cue 与闪避都还在，照常播
+  assert.equal(engine.voiceCues.hall.some((c) => c.id === hall.id), true);
+  assert.ok(engine.programBuses.hall.gain.events.some((e) => e.v === 0.06));
+  // 走廊：自己的短单区闪避区间（1000->1001.2）保留，合播区间（1003.5 起）已移除
+  const corrDuckTimes = engine.programBuses.corridor.gain.events
+    .filter((e) => e.v === 0.06)
+    .map((e) => e.t);
+  assert.ok(corrDuckTimes.some((t) => Math.abs(t - h.toAudio(1000)) < 1e-9));
+  assert.equal(corrDuckTimes.some((t) => t >= h.toAudio(1003.5) - 1e-9), false);
+  assert.equal(engine.promptVoiceCount(), 2);
+
+  // 走到合播原定开场时刻之后：没有合播响起，大厅提示照常播完释放
+  advance(3.6);
+  const snap = scheduler.snapshot();
+  assert.equal(snap.pendingJoint, null);
+  assert.equal(snap.zones.hall.busy, false);
+  assert.equal(snap.zones.corridor.busy, false);
+  assert.equal(engine.voiceCues.hall.some((c) => c.id === joint.id), false);
+});
+
 test("事件顺序符合规约：accepted/queued -> rejected -> cancelled/started -> ended", (h) => {
   const { scheduler, advance } = h;
   scheduler.requestSolo("hall", "short");

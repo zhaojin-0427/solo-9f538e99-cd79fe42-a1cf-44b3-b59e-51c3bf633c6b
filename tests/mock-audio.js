@@ -16,6 +16,7 @@ class MockParam {
     this.events.push({ fn: "expRamp", v, t });
   }
   cancelScheduledValues(t) {
+    // Web Audio 规范：取消 t 及之后的全部自动化事件（保留严格早于 t 的）
     this.events = this.events.filter((e) => e.t < t);
     this.events.push({ fn: "cancel", t });
   }
@@ -37,6 +38,7 @@ class MockNode {
   }
   start(t) {
     this.startTime = t;
+    this.started = true;
     this.ctx.active.add(this);
   }
   stop() {
@@ -50,8 +52,10 @@ class MockOscillator extends MockNode {
     super(ctx);
     this.frequency = new MockParam(440);
     this.type = "sine";
+    this.oid = "osc-" + (++MockOscillator._seq);
   }
 }
+MockOscillator._seq = 0;
 class MockGain extends MockNode {
   constructor(ctx) {
     super(ctx);

@@ -234,25 +234,19 @@
     }
   }
 
-  /** 左右声道测试音：左 440Hz / 右 554Hz，各 0.8s，方便戴耳机核对声道。 */
+  /**
+   * 左右声道测试音：左 440Hz / 右 554Hz，各 0.8s，方便戴耳机核对声道。
+   * 复用每区常驻提示音振荡器，不新增音源（提示音源始终只有 2 个）。
+   */
   function channelTest() {
     const t0 = ctx.currentTime + 0.1;
     [
       { zone: "hall", freq: 440 },
       { zone: "corridor", freq: 554.37 },
     ].forEach((item) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = item.freq;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.8);
-      osc.connect(g).connect(engine.zoneBuses[item.zone]);
-      osc.start(t0);
-      osc.stop(t0 + 0.85);
+      engine.scheduleTestTone(item.zone, item.freq, t0, 0.8);
     });
-    logLine("声道测试：左(大厅)440Hz / 右(走廊)554Hz", "info");
+    logLine("声道测试：左(大厅)440Hz / 右(走廊)554Hz（复用提示音源，不新增振荡器）", "info");
   }
 
   function flashError(btn) {
